@@ -6,7 +6,7 @@
 
 # set EXEC
 if [ -z "${EXEC}" ]; then
-    EXEC=bin/omp_dist
+    EXEC=bin/omp_dist_data
 fi
 
 # load modules
