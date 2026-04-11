@@ -67,6 +67,8 @@ target_compile_definitions(${PROJECT_NAME} PUBLIC
     $<$<BOOL:${SUPPRESS_PRINT_INFO}>:SUPPRESS_PRINT_INFO>
     $<$<BOOL:${SUPPRESS_PRINT_ALERT}>:SUPPRESS_PRINT_ALERT>
 
+    SIMD_BITS=\(${SIMD_BITS}\)
+    MEMORY_ALIGNMENT=\(${MEMORY_ALIGNMENT}\)
     FP_L=\(${FP_L}\)
     FP_M=\(${FP_M}\)
     FP_H=\(${FP_H}\)
