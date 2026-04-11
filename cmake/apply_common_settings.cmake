@@ -1,5 +1,5 @@
-# set CPU architecture
-include(${USER_MODULE_PATH}/set_target_cpu.cmake)
+# # set CPU architecture
+# include(${USER_MODULE_PATH}/set_target_cpu.cmake)
 
 # set GPU architecture
 if(GPU_EXECUTION)
@@ -67,10 +67,6 @@ target_compile_definitions(${PROJECT_NAME} PUBLIC
     $<$<BOOL:${SUPPRESS_PRINT_INFO}>:SUPPRESS_PRINT_INFO>
     $<$<BOOL:${SUPPRESS_PRINT_ALERT}>:SUPPRESS_PRINT_ALERT>
 
-    # # OpenMP
-    # $<$<BOOL:${OpenMP_FOUND}>:CPUS_PER_PROCESS=\(${OMP_THREADS}\)>
-    SIMD_BITS=\(${SIMD_BITS}\)
-    MEMORY_ALIGNMENT=\(${MEMORY_ALIGNMENT}\)
     FP_L=\(${FP_L}\)
     FP_M=\(${FP_M}\)
     FP_H=\(${FP_H}\)

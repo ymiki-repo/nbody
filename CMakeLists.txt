@@ -13,13 +13,11 @@ option(BENCHMARK_MODE "On to perform benchmark" OFF)
 option(CALCULATE_POTENTIAL "On to calculate gravitational potential" ON)
 option(HERMITE_SCHEME "On to adopt 4th-order Hermite scheme" OFF)
 option(GPU_EXECUTION "On to compile code for GPU" ON)
-option(USE_CUDA "On to use CUDA C++ for NVIDIA GPU" OFF)
 option(EXERCISE_MODE "On to use exercise mode" OFF)
 message(STATUS "BENCHMARK_MODE is ${BENCHMARK_MODE}")
 message(STATUS "CALCULATE_POTENTIAL is ${CALCULATE_POTENTIAL}")
 message(STATUS "HERMITE_SCHEME is ${HERMITE_SCHEME}")
 message(STATUS "GPU_EXECUTION is ${GPU_EXECUTION}")
-message(STATUS "USE_CUDA is ${USE_CUDA}")
 message(STATUS "EXERCISE_MODE is ${EXERCISE_MODE}")
 
 # enforce Release as build type in benchmark mode
@@ -56,7 +54,7 @@ endif(MODULECMD_CONFIG)
 # set C++ compiler
 if(NOT DEFINED ENV{CXX})
     # find CXX compiler
-    set(TMP_LIST "nvc++" "g++" "clang++" "icpx")
+    set(TMP_LIST "nvc++" "amdclang++" "g++" "clang++" "icpx")
 
     foreach(CANDIDATE IN LISTS TMP_LIST)
         find_program(BASE_CXX ${CANDIDATE})
@@ -71,7 +69,7 @@ endif(NOT DEFINED ENV{CXX})
 # set C compiler
 if(NOT DEFINED ENV{CC})
     # find C compiler
-    set(TMP_LIST "nvc" "gcc" "clang" "icx")
+    set(TMP_LIST "nvc" "amdclang" "gcc" "clang" "icx")
 
     foreach(CANDIDATE IN LISTS TMP_LIST)
         find_program(BASE_CC ${CANDIDATE})
@@ -190,12 +188,25 @@ endif(GPU_EXECUTION)
 add_subdirectory(cpp/base) # baseline implementations targeting CPU
 
 # add subdirectories for directive-based implementation
-if(NOT USE_CUDA)
-    add_subdirectory(cpp/openmp) # implementation using OpenMP target directives
-    add_subdirectory(cpp/openacc) # implementation using OpenACC directives
-    add_subdirectory(cpp/stdpar) # implementation using C++17 Parallel Algorithms
-    add_subdirectory(cpp/solomon) # implementation using Solomon
-endif(NOT USE_CUDA)
+if(GPU_EXECUTION)
+    if(NOT USE_CUDA)
+        if(USE_OpenACC)
+            add_subdirectory(cpp/openacc) # implementation using OpenACC directives
+        endif(USE_OpenACC)
+
+        if(USE_OpenMP_target)
+            add_subdirectory(cpp/openmp) # implementation using OpenMP target directives
+        endif(USE_OpenMP_target)
+
+        if(USE_OpenACC OR USE_OpenMP_target)
+            add_subdirectory(cpp/solomon) # implementation using Solomon
+        endif(USE_OpenACC OR USE_OpenMP_target)
+
+        if("${GPU_VENDOR}" STREQUAL "NVIDIA")
+            add_subdirectory(cpp/stdpar) # implementation using C++17 Parallel Algorithms
+        endif("${GPU_VENDOR}" STREQUAL "NVIDIA")
+    endif(NOT USE_CUDA)
+endif(GPU_EXECUTION)
 
 # add subdirectories for CUDA C++
 if(GPU_EXECUTION AND USE_CUDA)

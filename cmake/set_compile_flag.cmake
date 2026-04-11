@@ -36,14 +36,11 @@ target_compile_options(${PROJECT_NAME} PRIVATE
     # $<$<AND:$<NOT:$<CONFIG:Debug>>,$<COMPILE_LANGUAGE:CUDA>>:-O3>
     # $<$<AND:$<NOT:$<CONFIG:Debug>>,$<OR:$<CXX_COMPILER_ID:NVHPC>,$<CXX_COMPILER_ID:IntelLLVM>,$<CXX_COMPILER_ID:Clang>>>:-Ofast>
     $<$<NOT:$<CONFIG:Debug>>:-O3>
-    $<$<COMPILE_LANGUAGE:CUDA>:--ftz=true># flush subnormals to zero
+    $<$<COMPILE_LANGUAGE:CUDA>:--ftz=true> # flush subnormals to zero
     $<$<CXX_COMPILER_ID:Intel>:-restrict>
     $<$<AND:$<NOT:$<CONFIG:Debug>>,$<CXX_COMPILER_ID:Intel>>:-ip -xHost -qopt-report=3>
     $<$<AND:$<NOT:$<CONFIG:Debug>>,$<OR:$<CXX_COMPILER_ID:IntelLLVM>,$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:GNU>>>:-ffast-math -funroll-loops>
     $<$<AND:$<CXX_COMPILER_ID:NVHPC>,$<BOOL:${RELAX_RSQRT_ACCURACY}>>:-Mfprelaxed=rsqrt>
-
-    # specify CPU architecture
-    ${SET_TARGET_CPU}
 
     # flags for CUDA
     $<$<COMPILE_LANGUAGE:CUDA>:-Xptxas -v,-warn-spills,-warn-lmem-usage -lineinfo>

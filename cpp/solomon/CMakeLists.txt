@@ -4,6 +4,14 @@ message(STATUS "Generate ${PROJECT_NAME} ...")
 
 option(SOLOMON_ON_OPENACC "ON to use OpenACC as backend of Solomon (OFF uses OpenMP target as backend of Solomon)" ON)
 
+if(NOT USE_OpenACC)
+    set(SOLOMON_ON_OPENACC OFF)
+endif(NOT USE_OpenACC)
+
+if(NOT USE_OpenMP_target)
+    set(SOLOMON_ON_OPENACC ON)
+endif(NOT USE_OpenMP_target)
+
 if(${SOLOMON_ON_OPENACC})
     option(SOLOMON_USES_PARALLEL_CONSTRUCT "ON to use parallel construct in OpenACC (OFF uses kernels construct)" ON)
 else(${SOLOMON_ON_OPENACC})
@@ -40,12 +48,16 @@ target_compile_options(${PROJECT_NAME} PRIVATE
     $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>,$<BOOL:${SOLOMON_ON_OPENACC}>>:-acc=gpu>
     $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>,$<NOT:$<BOOL:${SOLOMON_ON_OPENACC}>>>:-mp=gpu>
     $<$<AND:$<BOOL:${OpenMP_FOUND}>,$<CXX_COMPILER_ID:NVHPC>,$<BOOL:${SOLOMON_ON_OPENACC}>>:${OpenMP_CXX_FLAGS}=multicore>
-    $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>,$<BOOL:${RELAX_RSQRT_ACCURACY}>>:-gpu=cc${NVIDIA_GPU_HARD},fastmath>
-    $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>,$<NOT:$<BOOL:${RELAX_RSQRT_ACCURACY}>>>:-gpu=cc${NVIDIA_GPU_HARD}>
+    $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>,$<BOOL:${RELAX_RSQRT_ACCURACY}>>:-gpu=cc${GPU_ARCH},fastmath>
+    $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>,$<NOT:$<BOOL:${RELAX_RSQRT_ACCURACY}>>>:-gpu=cc${GPU_ARCH}>
     $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>>:-Minfo=accel,opt,mp>
+    $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<BOOL:${GPU_AMD}>,$<NOT:$<BOOL:${SOLOMON_ON_OPENACC}>>>:--offload-arch=${GPU_ARCH}>
+    $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<BOOL:${GPU_INTEL}>,$<NOT:$<BOOL:${SOLOMON_ON_OPENACC}>>>:-fopenmp-targets=spir64_gen -Xs "-device ${GPU_ARCH}" >
 )
 target_link_libraries(${PROJECT_NAME} PRIVATE
     $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>,$<BOOL:${SOLOMON_ON_OPENACC}>>:-acc=gpu>
     $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>,$<NOT:$<BOOL:${SOLOMON_ON_OPENACC}>>>:-mp=gpu>
+    $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<BOOL:${GPU_AMD}>,$<NOT:$<BOOL:${SOLOMON_ON_OPENACC}>>>:--offload-arch=${GPU_ARCH}>
+    $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<BOOL:${GPU_INTEL}>,$<NOT:$<BOOL:${SOLOMON_ON_OPENACC}>>>:-fopenmp-targets=spir64_gen -Xs "-device ${GPU_ARCH}" >
     $<$<AND:$<BOOL:${OpenMP_FOUND}>,$<CXX_COMPILER_ID:NVHPC>,$<BOOL:${SOLOMON_ON_OPENACC}>>:${OpenMP_CXX_FLAGS}=multicore>
 )
