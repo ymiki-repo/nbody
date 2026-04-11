@@ -2,6 +2,20 @@
 project(solomon CXX)
 message(STATUS "Generate ${PROJECT_NAME} ...")
 
+# define the executable
+if(HERMITE_SCHEME)
+    set(SOURCES ${PROJECT_SOURCE_DIR}/nbody_hermite4.cpp)
+else(HERMITE_SCHEME)
+    set(SOURCES ${PROJECT_SOURCE_DIR}/nbody_leapfrog2.cpp)
+endif(HERMITE_SCHEME)
+
+add_executable(${PROJECT_NAME}
+    ${SOURCES}
+)
+
+# apply common settings
+include(${USER_MODULE_PATH}/apply_common_settings.cmake)
+
 option(SOLOMON_ON_OPENACC "ON to use OpenACC as backend of Solomon (OFF uses OpenMP target as backend of Solomon)" ON)
 
 if(NOT USE_OpenACC)
@@ -25,20 +39,6 @@ else(${SOLOMON_ON_OPENACC})
     option(SOLOMON_USES_LOOP_DIRECTIVE "ON to use loop directive in OpenMP target (OFF uses distribute directive)" ${_solomon_loop_default})
     unset(_solomon_loop_default)
 endif(${SOLOMON_ON_OPENACC})
-
-# define the executable
-if(HERMITE_SCHEME)
-    set(SOURCES ${PROJECT_SOURCE_DIR}/nbody_hermite4.cpp)
-else(HERMITE_SCHEME)
-    set(SOURCES ${PROJECT_SOURCE_DIR}/nbody_leapfrog2.cpp)
-endif(HERMITE_SCHEME)
-
-add_executable(${PROJECT_NAME}
-    ${SOURCES}
-)
-
-# apply common settings
-include(${USER_MODULE_PATH}/apply_common_settings.cmake)
 
 # include Solomon
 target_include_directories(${PROJECT_NAME} PRIVATE

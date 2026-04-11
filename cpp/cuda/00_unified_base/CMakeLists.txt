@@ -31,4 +31,4 @@ else(${GPU_ARCH} EQUAL ${GPU_MODE})
     target_compile_options(${PROJECT_NAME} PRIVATE
         $<$<COMPILE_LANGUAGE:CUDA>:-gencode arch=compute_${GPU_MODE},code=sm_${GPU_ARCH}>
     )
-endif(${NVIDIA_GPU_HARD} EQUAL ${GPU_MODE})
+endif(${GPU_ARCH} EQUAL ${GPU_MODE})

@@ -161,6 +161,8 @@ endif(${FP_M} GREATER ${FP_H})
 message(STATUS "FP_H = ${FP_H}")
 
 if(GPU_EXECUTION)
+    include(${USER_MODULE_PATH}/set_target_gpu.cmake)
+
     option(OVERWRITE_DEFAULT "On to overwrite default parameters for performance" OFF)
     message(STATUS "OVERWRITE_DEFAULT is ${OVERWRITE_DEFAULT}")
 
