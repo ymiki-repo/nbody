@@ -15,8 +15,12 @@ endif(NOT USE_OpenMP_target)
 if(${SOLOMON_ON_OPENACC})
     option(SOLOMON_USES_PARALLEL_CONSTRUCT "ON to use parallel construct in OpenACC (OFF uses kernels construct)" ON)
 else(${SOLOMON_ON_OPENACC})
+    option(SOLOMON_USES_LOOP_DIRECTIVE "ON to use loop directive in OpenMP target (OFF uses distribute directive)" ON)
+
     # loop directive is faster on NVIDIA GPU, but too slow on AMD GPU
-    option(SOLOMON_USES_LOOP_DIRECTIVE "ON to use loop directive in OpenMP target (OFF uses distribute directive)" ${GPU_AMD})
+    if(GPU_AMD)
+        set(SOLOMON_USES_LOOP_DIRECTIVE OFF)
+    endif(GPU_AMD)
 endif(${SOLOMON_ON_OPENACC})
 
 # define the executable
