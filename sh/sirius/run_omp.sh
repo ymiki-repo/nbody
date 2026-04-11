@@ -15,6 +15,8 @@ module load rocm
 module use /work/GALAXY/ymiki/opt/modules/lib
 module load hdf5
 
+export HSA_XNACK=0
+
 # job execution
 cd ${PBS_O_WORKDIR}
 ${EXEC} ${OPTION}
