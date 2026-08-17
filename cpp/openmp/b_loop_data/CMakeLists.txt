@@ -20,11 +20,15 @@ include(${USER_MODULE_PATH}/apply_common_settings.cmake)
 target_compile_options(${PROJECT_NAME} PRIVATE
     $<$<AND:$<BOOL:${OpenMP_FOUND}>,$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>>:-mp=gpu>
     $<$<AND:$<BOOL:${OpenMP_FOUND}>,$<NOT:$<BOOL:${GPU_EXECUTION}>>,$<CXX_COMPILER_ID:NVHPC>>:-mp=multicore>
-    $<$<AND:$<BOOL:${OpenMP_FOUND}>,$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>,$<BOOL:${RELAX_RSQRT_ACCURACY}>>:-gpu=cc${NVIDIA_GPU_HARD},fastmath>
-    $<$<AND:$<BOOL:${OpenMP_FOUND}>,$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>,$<NOT:$<BOOL:${RELAX_RSQRT_ACCURACY}>>>:-gpu=cc${NVIDIA_GPU_HARD}>
+    $<$<AND:$<BOOL:${OpenMP_FOUND}>,$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>,$<BOOL:${RELAX_RSQRT_ACCURACY}>>:-gpu=cc${GPU_ARCH},fastmath>
+    $<$<AND:$<BOOL:${OpenMP_FOUND}>,$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>,$<NOT:$<BOOL:${RELAX_RSQRT_ACCURACY}>>>:-gpu=cc${GPU_ARCH}>
     $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>>:-Minfo=accel,opt,mp>
+    $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<BOOL:${GPU_AMD}>>:--offload-arch=${GPU_ARCH}>
+    $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<BOOL:${GPU_INTEL}>>:-fopenmp-targets=spir64_gen -Xs "-device ${GPU_ARCH}" >
 )
 target_link_libraries(${PROJECT_NAME} PRIVATE
     $<$<AND:$<BOOL:${OpenMP_FOUND}>,$<BOOL:${GPU_EXECUTION}>,$<CXX_COMPILER_ID:NVHPC>>:-mp=gpu>
     $<$<AND:$<BOOL:${OpenMP_FOUND}>,$<NOT:$<BOOL:${GPU_EXECUTION}>>,$<CXX_COMPILER_ID:NVHPC>>:-mp=multicore>
+    $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<BOOL:${GPU_AMD}>>:--offload-arch=${GPU_ARCH}>
+    $<$<AND:$<BOOL:${GPU_EXECUTION}>,$<BOOL:${GPU_INTEL}>>:-fopenmp-targets=spir64_gen -Xs "-device ${GPU_ARCH}" >
 )

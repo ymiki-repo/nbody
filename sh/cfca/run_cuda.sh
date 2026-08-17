@@ -1,6 +1,7 @@
 #!/bin/bash
-#SBATCH -p dgx-workshop   # partition name
+#SBATCH -p gpuws          # partition name
 #SBATCH --gres=gpu:1      # use 1 GPU
+#SBATCH --time=00:05:00
 
 # set EXEC
 if [ -z "$EXEC" ]; then
@@ -9,8 +10,8 @@ fi
 
 # load modules
 module purge
-module load cuda-toolkit
-module use /cfca-work/gpuws00/opt/modules
+module load nvhpc/25.7
+module use /cfca-work/gpuws00/opt/modules/lib
 module load hdf5
 module load boost
 
@@ -20,5 +21,3 @@ OMP_OPT_ENV="env OMP_DISPLAY_ENV=verbose OMP_PLACES=cores OMP_PROC_BIND=close" #
 # job execution by using SLURM
 cd $SLURM_SUBMIT_DIR
 $OMP_OPT_ENV numactl --localalloc $EXEC $OPTION
-
-exit 0

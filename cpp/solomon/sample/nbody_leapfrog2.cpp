@@ -29,14 +29,10 @@
 #include "util/macro.hpp"
 #include "util/timer.hpp"
 
-// #define _OPENMP 201307
-// #define OFFLOAD_BY_OPENMP_TARGET
-// #include "solomon/solomon/solomon.hpp"
-
 constexpr type::flt_acc newton = AS_FLT_ACC(1.0);  // gravitational constant
 
 #ifndef NTHREADS
-constexpr type::int_idx NTHREADS = 1024U;
+constexpr type::int_idx NTHREADS = 256U;
 #endif  // NTHREADS
 
 ///
@@ -50,7 +46,7 @@ constexpr type::int_idx NTHREADS = 1024U;
 /// @param[in] eps2 square of softening length
 /// @param[in] ivel velocity of i-particles
 ///
-static inline void calc_acc(const type::int_idx Ni, const type::position *const ipos, type::acceleration *__restrict iacc, const type::int_idx Nj, const type::position *const jpos, const type::flt_pos eps2) {
+static inline void calc_acc(const type::int_idx Ni, const type::position* const ipos, type::acceleration* __restrict iacc, const type::int_idx Nj, const type::position* const jpos, const type::flt_pos eps2) {
   OFFLOAD(AS_INDEPENDENT, NUM_THREADS(NTHREADS))
   for (std::remove_const_t<decltype(Ni)> ii = 0U; ii < Ni; ii++) {
     // initialization
@@ -95,10 +91,10 @@ static inline void calc_acc(const type::int_idx Ni, const type::position *const 
 /// @param[in] pos position of i-particles
 /// @param[in] eps_inv inverse of softening length
 ///
-static inline void trim_acc(const type::int_idx Ni, type::acceleration *__restrict acc
+static inline void trim_acc(const type::int_idx Ni, type::acceleration* __restrict acc
 #ifdef CALCULATE_POTENTIAL
                             ,
-                            const type::position *const pos, const type::flt_acc eps_inv
+                            const type::position* const pos, const type::flt_acc eps_inv
 #endif  // CALCULATE_POTENTIAL
 ) {
   OFFLOAD(AS_INDEPENDENT)
@@ -126,7 +122,7 @@ static inline void trim_acc(const type::int_idx Ni, type::acceleration *__restri
 /// @param[in] acc acceleration of N-body particles
 /// @param[in] dt time step
 ///
-static inline void kick(const type::int_idx num, type::velocity *__restrict vel, const type::acceleration *const acc, const type::flt_vel dt) {
+static inline void kick(const type::int_idx num, type::velocity* __restrict vel, const type::acceleration* const acc, const type::flt_vel dt) {
   OFFLOAD(AS_INDEPENDENT)
   for (std::remove_const_t<decltype(num)> ii = 0U; ii < num; ii++) {
     // initialization
@@ -149,7 +145,7 @@ static inline void kick(const type::int_idx num, type::velocity *__restrict vel,
 /// @param[in] vel velocity of N-body particles
 /// @param[in] dt time step
 ///
-static inline void drift(const type::int_idx num, type::position *__restrict pos, const type::velocity *const vel, const type::flt_pos dt) {
+static inline void drift(const type::int_idx num, type::position* __restrict pos, const type::velocity* const vel, const type::flt_pos dt) {
   OFFLOAD(AS_INDEPENDENT)
   for (std::remove_const_t<decltype(num)> ii = 0U; ii < num; ii++) {
     // initialization
@@ -173,7 +169,7 @@ static inline void drift(const type::int_idx num, type::position *__restrict pos
 /// @param[out] vel velocity of N-body particles
 /// @param[in] dt time step
 ///
-static inline void kick_backward_half(const type::int_idx num, const type::velocity *const vel_src, const type::acceleration *const acc, type::velocity *__restrict vel, const type::flt_vel dt) {
+static inline void kick_backward_half(const type::int_idx num, const type::velocity* const vel_src, const type::acceleration* const acc, type::velocity* __restrict vel, const type::flt_vel dt) {
   const auto dt_2 = AS_FLT_VEL(0.5) * dt;
   OFFLOAD(AS_INDEPENDENT)
   for (std::remove_const_t<decltype(num)> ii = 0U; ii < num; ii++) {
@@ -199,7 +195,7 @@ static inline void kick_backward_half(const type::int_idx num, const type::veloc
 /// @param[out] acc acceleration of N-body particles
 /// @param[in] num number of N-body particles
 ///
-static inline void allocate_Nbody_particles(type::position **pos, type::velocity **vel, type::velocity **vel_tmp, type::acceleration **acc, const type::int_idx num) {
+static inline void allocate_Nbody_particles(type::position** pos, type::velocity** vel, type::velocity** vel_tmp, type::acceleration** acc, const type::int_idx num) {
   const auto size = static_cast<size_t>(num);
   *pos = new (std::align_val_t{MEMORY_ALIGNMENT}) std::remove_reference_t<decltype(**pos)>[size];
   *vel = new (std::align_val_t{MEMORY_ALIGNMENT}) std::remove_reference_t<decltype(**vel)>[size];
@@ -227,14 +223,14 @@ static inline void allocate_Nbody_particles(type::position **pos, type::velocity
 /// @param[out] vel_tmp tentative array for velocity of N-body particles
 /// @param[out] acc acceleration of N-body particles
 ///
-static inline void release_Nbody_particles(type::position *pos, type::velocity *vel, type::velocity *vel_tmp, type::acceleration *acc) {
+static inline void release_Nbody_particles(type::position* pos, type::velocity* vel, type::velocity* vel_tmp, type::acceleration* acc) {
   delete[] pos;
   delete[] vel;
   delete[] vel_tmp;
   delete[] acc;
 }
 
-auto main([[maybe_unused]] const int32_t argc, [[maybe_unused]] const char *const *const argv) -> int32_t {
+auto main([[maybe_unused]] const int32_t argc, [[maybe_unused]] const char* const* const argv) -> int32_t {
   // record time-to-solution
   auto time_to_solution = util::timer();
   time_to_solution.start();
@@ -279,10 +275,10 @@ auto main([[maybe_unused]] const int32_t argc, [[maybe_unused]] const char *cons
 #endif  // BENCHMARK_MODE
 
     // memory allocation
-    type::position *pos = nullptr;
-    type::velocity *vel = nullptr;
-    type::velocity *vel_tmp = nullptr;
-    type::acceleration *acc = nullptr;
+    type::position* pos = nullptr;
+    type::velocity* vel = nullptr;
+    type::velocity* vel_tmp = nullptr;
+    type::acceleration* acc = nullptr;
     allocate_Nbody_particles(&pos, &vel, &vel_tmp, &acc, num);
     MALLOC_ON_DEVICE(pos [0:num], vel [0:num], vel_tmp [0:num], acc [0:num])
 

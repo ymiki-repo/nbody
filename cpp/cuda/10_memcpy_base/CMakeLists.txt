@@ -21,10 +21,10 @@ target_compile_definitions(${PROJECT_NAME} PUBLIC
     $<$<BOOL:${OVERWRITE_DEFAULT}>:NTHREADS=\(${NTHREADS}U\)>
 )
 
-if(${NVIDIA_GPU_HARD} EQUAL ${NVIDIA_GPU_SOFT})
-    set_property(TARGET ${PROJECT_NAME} PROPERTY CUDA_ARCHITECTURES ${NVIDIA_GPU_HARD})
-else(${NVIDIA_GPU_HARD} EQUAL ${NVIDIA_GPU_SOFT})
+if(${GPU_ARCH} EQUAL ${GPU_MODE})
+    set_property(TARGET ${PROJECT_NAME} PROPERTY CUDA_ARCHITECTURES ${GPU_ARCH})
+else(${GPU_ARCH} EQUAL ${GPU_MODE})
     target_compile_options(${PROJECT_NAME} PRIVATE
-        $<$<COMPILE_LANGUAGE:CUDA>:-gencode arch=compute_${NVIDIA_GPU_SOFT},code=sm_${NVIDIA_GPU_HARD}>
+        $<$<COMPILE_LANGUAGE:CUDA>:-gencode arch=compute_${GPU_MODE},code=sm_${GPU_ARCH}>
     )
-endif(${NVIDIA_GPU_HARD} EQUAL ${NVIDIA_GPU_SOFT})
+endif(${GPU_ARCH} EQUAL ${GPU_MODE})
