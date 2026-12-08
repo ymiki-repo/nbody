@@ -11,6 +11,7 @@
 #define UTIL_TIMER_HPP
 
 #include <boost/timer/timer.hpp>  // boost::timer::cpu_timer
+#include <chrono>                 // std::chrono::steady_clock
 
 ///
 /// @brief utility tools
@@ -48,6 +49,7 @@ class timer {
   /// @brief start simple measurement
   ///
   inline void start() noexcept(true) {
+    begin = std::chrono::steady_clock::now();
     elapsed.start();
   }
 
@@ -56,7 +58,8 @@ class timer {
   ///
   inline void stop() noexcept(true) {
     elapsed.stop();
-    elapsed_wall += static_cast<double>(elapsed.elapsed().wall) * 1.0e-9;
+    // wall clock time by std::chrono::steady_clock: boost::timer::cpu_timer may measure it in units of 10 ms (Boost 1.92)
+    elapsed_wall += std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
     elapsed_user += static_cast<double>(elapsed.elapsed().user) * 1.0e-9;
   }
 
@@ -69,6 +72,7 @@ class timer {
   }
 
  private:
+  std::chrono::steady_clock::time_point begin;  // start of the measurement (wall clock time)
   boost::timer::cpu_timer elapsed;  // stopwatch of the simulation to measure the elapsed time
   double elapsed_wall = 0.0;        // elapsed time as wall clock time
   double elapsed_user = 0.0;        // elapsed time as user CPU time

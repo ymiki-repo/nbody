@@ -65,15 +65,22 @@ OpenACC を用いた$N$体計算コード（直接法）の実装概要の紹介
 | ---- | ---- | ---- |
 | [cpp/openacc/0_unified/nbody_leapfrog2.cpp](/cpp/openacc/0_unified/nbody_leapfrog2.cpp) | Unified Memoryを用いた実装，Leapfrog法 | |
 | [cpp/openacc/1_data/nbody_leapfrog2.cpp](/cpp/openacc/1_data/nbody_leapfrog2.cpp) | データ指示文を用いた実装，Leapfrog法 | |
-| [cpp/openacc/0_unified/nbody_hermite4.cpp](/cpp/openacc/0_unified/nbody_hermite4.cpp) | Unified Memoryを用いた実装，Hermite法 | 一部関数のGPU化を無効化 |
-| [cpp/openacc/1_data/nbody_hermite4.cpp](/cpp/openacc/1_data/nbody_hermite4.cpp) | データ指示文を用いた実装，Hermite法 | 一部関数のGPU化を無効化 |
+| [cpp/openacc/0_unified/nbody_hermite4.cpp](/cpp/openacc/0_unified/nbody_hermite4.cpp) | Unified Memoryを用いた実装，Hermite法 | |
+| [cpp/openacc/1_data/nbody_hermite4.cpp](/cpp/openacc/1_data/nbody_hermite4.cpp) | データ指示文を用いた実装，Hermite法 | |
 
-* 一部関数のGPU化について
-  * GPU上で動作させるとコードが正常に動作しなくなる関数があったため，暫定的にCPU上で動作させることにしている
-    * CUDA版ではGPU上で正常に動作するため，実装ミスやコンパイラのバグなどが原因と考えられる
-  * マクロ `EXEC_SMALL_FUNC_ON_HOST` を有効化（= 一部の OpenACC 指示文をコメントアウト）している
-  * 小さい関数なので，実行時間への影響も小さいと考えている
-  * 余分なCPU-GPU間のデータ転送が生じてしまっている
+* Hermite法の全関数のGPU化について（2026年12月に更新）
+  * 以前は，GPU上で動作させると正常に動作しなくなる関数（`sort_particles`，`set_time_step`，`reset_particle_time`）があったため，マクロ `EXEC_SMALL_FUNC_ON_HOST` を用いてCPU上で動作させていた
+  * 原因は，これらの関数が構造体（`type::nbody`）を経由してポインタを使っていたことであった（コンパイラのバグではなかった）
+    * データ指示文を用いた実装では，構造体のメンバーであるポインタはGPU上のアドレスに変換されないため，GPU上のコピーではなくCPU上の配列を参照してしまう（修正前のコードで `EXEC_SMALL_FUNC_ON_HOST` を無効にすると，計算結果が NaN になることを確認した）
+    * Unified Memoryを用いた実装では，構造体そのものがスタック上にあり，`-gpu=mem:managed` でGPUからアクセスできるようになるのはヒープ上に確保したメモリだけなので，HMM（Heterogeneous Memory Management）が使えない環境ではGPUからアクセスできないと考えられる（HMMが使える環境では修正前のコードでも動作することを確認した）
+  * ポインタをローカル変数に取り出してから使うように修正し，`EXEC_SMALL_FUNC_ON_HOST` を削除した（全ての関数をGPU上で実行する）
+
+* NVIDIA HPC SDKの不具合への対処（2026年12月時点）
+  * GPU上で，16バイト境界に揃えた `float` の4要素の構造体（`util::type::vec4<float>`，`util::type::vec3<float>`）を丸ごと代入すると，先頭の要素しか書き込まれない
+    * OpenACC: nvc++ 26.5，26.9，26.11 で発生
+    * OpenMP target: nvc++ 26.5 で発生，26.9 以降では発生しない
+    * nvc++ 25.9（Miyabi-G）では，OpenACC・OpenMP target とも発生しない
+  * NVIDIA HPC SDKでOpenACCを使う場合と，26.9より前の版でOpenMPを使う場合に限り，これらの型を8バイト境界に揃えるようにしている（[cpp/util/type.hpp](/cpp/util/type.hpp) のマクロ `UTIL_TYPE_VEC_ALIGN_FACTOR`）
 
 ## NVIDIA HPC SDKに関する情報
 
@@ -83,16 +90,16 @@ OpenACC を用いた$N$体計算コード（直接法）の実装概要の紹介
 
   ```sh
   -acc=gpu -gpu=cc90 -Minfo=accel,opt # OpenACCを使用してGPU化，cc90（NVIDIA H100）向けに最適化，GPUオフローディングや性能最適化に関するコンパイラメッセージを出力
-  -acc=gpu -gpu=cc90,mem:unified:nomanagedalloc -Minfo=accel,opt # NVIDIA GH200上でUnified Memoryを使用する際のお勧め設定
-  -acc=gpu -gpu=cc90,managed -Minfo=accel,opt # NVIDIA GH200以外の環境（x86 CPUとNVIDIA GPUの組み合わせ）でUnified Memoryを使用する際の設定
+  -acc=gpu -gpu=cc90,mem:unified -Minfo=accel,opt # NVIDIA GH200上でUnified Memoryを使用する際のお勧め設定
+  -acc=gpu -gpu=cc90,mem:managed -Minfo=accel,opt # NVIDIA GH200以外の環境（x86 CPUとNVIDIA GPUの組み合わせ）でUnified Memoryを使用する際の設定
   ```
 
 * 標準的な引数（リンク時）
 
   ```sh
   -acc=gpu     # 指定し忘れると，GPU上では動作しない
-  -gpu=mem:unified:nomanagedalloc # Unified Memory 使用時にはこれもつける（NVIDIA GH200）
-  -gpu=managed # Unified Memory 使用時にはこれもつける（NVIDIA GH200以外の環境：x86 CPUとNVIDIA GPUの組み合わせ）
+  -gpu=mem:unified # Unified Memory 使用時にはこれもつける（NVIDIA GH200）
+  -gpu=mem:managed # Unified Memory 使用時にはこれもつける（NVIDIA GH200以外の環境：x86 CPUとNVIDIA GPUの組み合わせ）
   ```
 
 ### 実行時

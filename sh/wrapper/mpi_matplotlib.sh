@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 # read input key-value pairs and extract EXEC (with options)
 EXEC=""
@@ -63,14 +63,14 @@ fi
 
 # set tex cache directory for matplotlib
 MPL_CFG_DIR=${TMP_DIR}/p${$}_r${MPI_RANK}
-if [ ! -e $MPL_CFG_DIR ]; then
-	mkdir -p $MPL_CFG_DIR
+if [ ! -e "$MPL_CFG_DIR" ]; then
+	mkdir -p "$MPL_CFG_DIR"
 fi
 
 # execute job with numactl --localalloc
 echo "MPLCONFIGDIR=$MPL_CFG_DIR $NUMACTL $EXEC"
-MPLCONFIGDIR=$MPL_CFG_DIR $NUMACTL $EXEC
+MPLCONFIGDIR="$MPL_CFG_DIR" $NUMACTL $EXEC
 
-rm -rf $MPL_CFG_DIR
+rm -rf "$MPL_CFG_DIR"
 
 exit 0

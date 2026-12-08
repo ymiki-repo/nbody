@@ -10,3 +10,5 @@
 # directory for Doxygen
 html/
 latex/
+# AI-assisted development workspace (a separate git repository; never add it here)
+/dev/

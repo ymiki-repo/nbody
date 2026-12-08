@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 #SBATCH -J visualize # name of job
 #SBATCH -t 00:15:00  # upper limit of elapsed time
 #SBATCH -p regular   # partition name

@@ -34,7 +34,7 @@ CUDA C++を用いた$N$体計算コード（直接法）の実装概要の紹介
      ```
 
     * `NTHREADS` はスレッドブロックあたりのスレッド数であり，性能への影響が大きいパラメータである
-  * スレッドブロックのブロック数についても指定する必要があるが，下記のマクロ関数を利用するのが便利である
+  * スレッドブロックのブロック数についても指定する必要があるが，下記の関数（constexpr 関数）を利用するのが便利である
 
      ```c++
      constexpr int32_t BLOCKSIZE(const int32_t num, const int32_t thread) { return (1 + ((num - 1) / thread)); }
@@ -107,7 +107,7 @@ CUDA C++を用いた$N$体計算コード（直接法）の実装概要の紹介
 
 ## 性能最適化
 
-* スレッドあたりのブロック数の調整
+* ブロックあたりのスレッド数の調整
   * `NTHREADS` の値によって性能が大きく変わる
   * 32の倍数であり，かつ128以上の値に設定しておくと良い
   * 最適値は問題サイズ，使用するGPU，CUDAのバージョンなど様々な条件によって変化する
@@ -133,7 +133,7 @@ CUDA C++を用いた$N$体計算コード（直接法）の実装概要の紹介
     * こちらの方法の方が楽なので，基本的には static allocation がお勧め
     * この方法で確保できるブロックあたりのシェアードメモリ容量の上限は48 KB
       * static allocation できない際には，後述の dynamic allocation を使う
-  * dynamic allocation（`__global__`関数を起動する際に動的に確保する）の場合（[実装例](/cpp/cuda/12_memcpy_shmem/nbody_hermite2.cu)）
+  * dynamic allocation（`__global__`関数を起動する際に動的に確保する）の場合（[実装例](/cpp/cuda/12_memcpy_shmem/nbody_hermite4.cu)）
 
      ```c++
      extern __shared__ double shmem[]; // __global__関数の外側に書いておく

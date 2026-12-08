@@ -143,14 +143,14 @@ class conservatives {
       const auto yi = type::cast2fp_h(pi.y);
       const auto zi = type::cast2fp_h(pi.z);
       const auto mi = type::cast2fp_h(pi.w);
-      px += mi * xi;
-      py += mi * yi;
-      pz += mi * zi;
 
       const auto vi = vel[ii];
       const auto vx = type::cast2fp_h(vi.x);
       const auto vy = type::cast2fp_h(vi.y);
       const auto vz = type::cast2fp_h(vi.z);
+      px += mi * vx;
+      py += mi * vy;
+      pz += mi * vz;
       Lx += mi * (yi * vz - zi * vy);
       Ly += mi * (zi * vx - xi * vz);
       Lz += mi * (xi * vy - yi * vx);

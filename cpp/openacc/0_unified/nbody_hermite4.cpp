@@ -34,9 +34,6 @@ constexpr type::flt_acc newton = AS_FLT_ACC(1.0);  // gravitational constant
 constexpr type::int_idx NTHREADS = 128U;
 #endif  // NTHREADS
 
-// FIXME: remove the below macro (port as much as function to GPU)
-#define EXEC_SMALL_FUNC_ON_HOST
-
 ///
 /// @brief calculate gravitational acceleration
 ///
@@ -378,20 +375,33 @@ static inline void sort_particles(const type::int_idx num, type::int_idx *__rest
   std::sort(tag, tag + num, [src](auto ii, auto jj) { return ((*src).nxt[ii] < (*src).nxt[jj]); });
 
   // sort N-body particles
-#ifndef EXEC_SMALL_FUNC_ON_HOST
+  // refer to the arrays through local pointers (the structure itself is on the stack, which the GPU may not access without HMM)
+  const auto *const src_pos = src->pos;
+  const auto *const src_vel = src->vel;
+  const auto *const src_acc = src->acc;
+  const auto *const src_jrk = src->jrk;
+  const auto *const src_prs = src->prs;
+  const auto *const src_nxt = src->nxt;
+  const auto *const src_idx = src->idx;
+  auto *const dst_pos = dst->pos;
+  auto *const dst_vel = dst->vel;
+  auto *const dst_acc = dst->acc;
+  auto *const dst_jrk = dst->jrk;
+  auto *const dst_prs = dst->prs;
+  auto *const dst_nxt = dst->nxt;
+  auto *const dst_idx = dst->idx;
 #pragma acc kernels
 #pragma acc loop independent
-#endif  // EXEC_SMALL_FUNC_ON_HOST
   for (std::remove_const_t<decltype(num)> ii = 0U; ii < num; ii++) {
     const auto jj = tag[ii];
 
-    (*dst).pos[ii] = (*src).pos[jj];
-    (*dst).vel[ii] = (*src).vel[jj];
-    (*dst).acc[ii] = (*src).acc[jj];
-    (*dst).jrk[ii] = (*src).jrk[jj];
-    (*dst).prs[ii] = (*src).prs[jj];
-    (*dst).nxt[ii] = (*src).nxt[jj];
-    (*dst).idx[ii] = (*src).idx[jj];
+    dst_pos[ii] = src_pos[jj];
+    dst_vel[ii] = src_vel[jj];
+    dst_acc[ii] = src_acc[jj];
+    dst_jrk[ii] = src_jrk[jj];
+    dst_prs[ii] = src_prs[jj];
+    dst_nxt[ii] = src_nxt[jj];
+    dst_idx[ii] = src_idx[jj];
   }
 
   // swap SoAs
@@ -425,12 +435,11 @@ static inline auto set_time_step(const type::int_idx num, type::nbody &body, con
   }
 
   // unify the next time within the integrated block
-#ifndef EXEC_SMALL_FUNC_ON_HOST
+  auto *const nxt = body.nxt;  // the structure itself is on the stack, which the GPU may not access without HMM
 #pragma acc kernels
 #pragma acc loop independent
-#endif  // EXEC_SMALL_FUNC_ON_HOST
   for (std::remove_const_t<decltype(Ni)> ii = 0U; ii < Ni; ii++) {
-    body.nxt[ii] = time_next;
+    nxt[ii] = time_next;
   }
 
   return (std::make_pair(Ni, time_next));
@@ -444,13 +453,14 @@ static inline auto set_time_step(const type::int_idx num, type::nbody &body, con
 /// @param[in] snapshot_interval current time
 ///
 static inline void reset_particle_time(const type::int_idx num, type::nbody &body, const type::fp_m snapshot_interval) {
-#ifndef EXEC_SMALL_FUNC_ON_HOST
+  // refer to the arrays through local pointers (the structure itself is on the stack, which the GPU may not access without HMM)
+  auto *const prs = body.prs;
+  auto *const nxt = body.nxt;
 #pragma acc kernels
 #pragma acc loop independent
-#endif  // EXEC_SMALL_FUNC_ON_HOST
   for (std::remove_const_t<decltype(num)> ii = 0U; ii < num; ii++) {
-    body.prs[ii] = AS_FP_M(0.0);
-    body.nxt[ii] -= snapshot_interval;
+    prs[ii] = AS_FP_M(0.0);
+    nxt[ii] -= snapshot_interval;
   }
 }
 #endif  // BENCHMARK_MODE

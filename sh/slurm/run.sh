@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 #SBATCH -J run_cpu   # name of job
 #SBATCH -p regular   # partition name
 

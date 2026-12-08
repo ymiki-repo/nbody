@@ -651,7 +651,7 @@ static inline auto set_time_step(const type::int_idx num, type::nbody &body_dev,
     }
   }
 
-  set_next_time_device<<<BLOCKSIZE(Ni, NTHREADS), NTHREADS>>>(body.nxt, time_next);
+  set_next_time_device<<<BLOCKSIZE(Ni, NTHREADS), NTHREADS>>>(body_dev.nxt, time_next);
 
   return (std::make_pair(Ni, time_next));
 }

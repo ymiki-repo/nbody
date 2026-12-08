@@ -13,8 +13,6 @@ add_executable(${PROJECT_NAME}
     ${SOURCES}
 )
 
-find_package(CUDA REQUIRED)
-
 # apply common settings
 include(${USER_MODULE_PATH}/apply_common_settings.cmake)
 target_compile_definitions(${PROJECT_NAME} PUBLIC

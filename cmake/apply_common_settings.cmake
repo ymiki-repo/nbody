@@ -29,7 +29,13 @@ set(Boost_USE_DEBUG_LIBS OFF)
 set(Boost_USE_RELEASE_LIBS ON)
 set(Boost_USE_MULTITHREADED ON)
 set(Boost_USE_STATIC_RUNTIME OFF)
-find_package(Boost REQUIRED COMPONENTS program_options filesystem timer system)
+# use BoostConfig.cmake shipped with Boost 1.70 or later (the FindBoost module was removed in CMake 3.30: policy CMP0167)
+find_package(Boost CONFIG QUIET COMPONENTS program_options filesystem timer)
+
+if(NOT Boost_FOUND)
+    # fallback for Boost without BoostConfig.cmake
+    find_package(Boost REQUIRED COMPONENTS program_options filesystem timer system)
+endif(NOT Boost_FOUND)
 
 # find HDF5
 enable_language(C)

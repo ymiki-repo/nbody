@@ -39,14 +39,14 @@ C++17の標準言語規格を用いた$N$体計算コード（直接法）の実
 | ソースコード | 実装概要 | 備考 |
 | ---- | ---- | ---- |
 | [cpp/stdpar/nbody_leapfrog2.cpp](/cpp/stdpar/nbody_leapfrog2.cpp) | Leapfrog法 | |
-| [cpp/stdpar/nbody_hermite4.cpp](/cpp/stdpar/nbody_hermite4.cpp) | Hermite法 | 一部関数のGPU化を無効化 |
+| [cpp/stdpar/nbody_hermite4.cpp](/cpp/stdpar/nbody_hermite4.cpp) | Hermite法 | |
 
-* 一部関数のGPU化について
-  * GPU上で動作させるとコードが正常に動作しなくなる関数があったため，暫定的にCPU上で動作させることにしている
-    * CUDA版ではGPU上で正常に動作するため，実装ミスやコンパイラのバグなどが原因と考えられる
-  * マクロ `EXEC_SMALL_FUNC_ON_HOST` を有効化（= 一部で `std::execution::par` ではなく `std::execution::seq` を指定して並列化を抑止）している
-  * 小さい関数なので，実行時間への影響も小さいと考えている
-  * 余分なCPU-GPU間のデータ転送が生じてしまっている
+* Hermite法の全関数のGPU化について（2026年12月に更新）
+  * 以前は，GPU上で動作させると正常に動作しなくなる関数（`sort_particles`，`set_time_step`，`reset_particle_time`）があったため，マクロ `EXEC_SMALL_FUNC_ON_HOST` を用いてCPU上で動作させていた
+  * 原因は，これらの関数がスタック上の構造体（`type::nbody`）をラムダ式の中から参照していたことと考えられる（コンパイラのバグではなかった）
+    * `-gpu=mem:managed` でGPUからアクセスできるようになるのはヒープ上に確保したメモリであり，HMM（Heterogeneous Memory Management）が使えない環境ではスタック上の変数にはアクセスできない
+    * HMMが使える環境（NVIDIA GH200，HMMに対応したドライバのx86 CPU + NVIDIA GPU）では，修正前のコードでも動作することを確認した
+  * ポインタをローカル変数に取り出してから使うように修正し，`EXEC_SMALL_FUNC_ON_HOST` を削除した（全ての関数をGPU上で実行する）
 
 ## NVIDIA HPC SDKに関する情報
 

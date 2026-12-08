@@ -5,7 +5,7 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
 ## 概要
 
 * 各種開発環境を用いたdirect $N$-body codeの実装比較・性能評価
-  * C++実装：CPU向けのナイーブな実装（ベースライン実装）
+  * [C++実装：CPU向けのナイーブな実装（ベースライン実装）](nbody.md)
   * [CUDA C++による実装](cuda.md)
   * [OpenACCを用いたGPUオフローディング](openacc.md)
   * [OpenMPのターゲット指示文を用いたGPUオフローディング](openmp.md)
@@ -18,6 +18,13 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
 
   ```sh
   git clone --recurse-submodules git@github.com:ymiki-repo/nbody.git
+  ```
+
+* 既に clone 済みの場合の更新方法（Solomon は submodule として取り込んでいるため，`git pull` だけでは更新されません）
+
+  ```sh
+  git pull
+  git submodule update --init # update Solomon (cpp/solomon/solomon) to the version recorded in this repository
   ```
 
 ## コンパイル方法
@@ -45,7 +52,7 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
     ```sh
     module purge      # for safety
     module load cuda  # CUDA
-    module load use /work/share/opt/modules/lib   # required to load hdf5
+    module use /work/share/opt/modules/lib   # required to load hdf5
     module load hdf5  # HDF5
     ```
 
@@ -98,6 +105,24 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
   cd build
   ```
 
+  * 例: Miyabi-G（NVIDIA GH200）向け
+
+    ```sh
+    cmake -S . -B build -DGPU_VENDOR=NVIDIA -DGPU_ARCH=90 # -DTIGHTLY_COUPLED_CPU_GPU=ON (default)
+    ```
+
+  * 例: x86 CPU と PCIe 接続の NVIDIA GPU（H100 など）の組み合わせ
+
+    ```sh
+    cmake -S . -B build -DGPU_VENDOR=NVIDIA -DGPU_ARCH=90 -DTIGHTLY_COUPLED_CPU_GPU=OFF
+    ```
+
+  * 例: CUDA 版
+
+    ```sh
+    cmake -S . -B build -DGPU_VENDOR=NVIDIA -DGPU_ARCH=90 -DUSE_CUDA=ON
+    ```
+
   </details>
 
 * <details><summary>キャッシュを無視して再設定する方法（CMake 3.24以降）</summary>
@@ -112,23 +137,28 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
 
   | 入力 | 概要 |
   | ---- | ---- |
+  | `-DGPU_VENDOR=[NVIDIA(default) AMD INTEL NONE]` | target GPU vendor (NONE: CPU only) |
+  | `-DGPU_ARCH=[100 90(default) 80 70 ...]` | target GPU architecture for NVIDIA GPUs: compute capability (e.g., 90 for H100/GH200, 120 for RTX PRO Blackwell) |
+  | `-DGPU_MODE=[same as GPU_ARCH(default)]` | virtual architecture for CUDA (`-gencode arch=compute_${GPU_MODE},code=sm_${GPU_ARCH}`); no need to change in general |
+  | `-DTIGHTLY_COUPLED_CPU_GPU=[ON(default) OFF]` | ON for NVIDIA CPU and GPU fused via NVLink-C2C such as GH200 (`-gpu=mem:unified`); set OFF for GPUs connected via PCIe (`-gpu=mem:managed`) |
+  | `-DUSE_CUDA=[ON OFF(default)]` | On to use CUDA C++ for NVIDIA GPU (instead of the directive-based implementations) |
+  | `-DUSE_OpenACC=[ON(default) OFF]`, `-DUSE_OpenMP_target=[ON(default) OFF]` | On to build the implementations using OpenACC / OpenMP target (NVIDIA HPC SDK) |
+  | `-DSOLOMON_ON_OPENACC=[ON(default) OFF]` | backend of Solomon: OpenACC (ON) or OpenMP target (OFF) |
+  | `-DSOLOMON_USES_PARALLEL_CONSTRUCT=[ON(default) OFF]` | OpenACC backend of Solomon: parallel construct (ON) or kernels construct (OFF) |
+  | `-DSOLOMON_USES_LOOP_DIRECTIVE=[ON(default) OFF]` | OpenMP target backend of Solomon: loop directive (ON) or distribute directive (OFF) |
   | `-DBENCHMARK_MODE=[ON OFF(default)]` | On to perform benchmark |
   | `-DCALCULATE_POTENTIAL=[ON(default) OFF]` | On to calculate gravitational potential |
   | `-DFP_L=[32(default) 64 128]` | Number of bits for floating-point numbers (low-precision) |
   | `-DFP_M=[32(default) 64 128]` | Number of bits for floating-point numbers (medium-precision) |
   | `-DFP_H=[64(default) 128]` | Number of bits for floating-point numbers (high-precision) |
   | `-DHERMITE_SCHEME=[ON OFF(default)]` | On to adopt 4th-order Hermite scheme instead of 2nd-order leapfrog scheme |
-  | `-DSIMD_BITS=[256 512(default) 1024]` | SIMD width in units of bit |
-  | `-DUSE_CUDA=[ON OFF(default)]` | On to use CUDA C++ for NVIDIA GPU |
-  | `-DTARGET_CPU=[depends on your C++ compiler; selecting by ccmake is encouraged]` | target CPU architecture |
+  | `-DSIMD_BITS=[128 256 512(default)]` | SIMD width in units of bit |
   | `-DGPU_EXECUTION=[ON(default) OFF]` | On to compile code for GPU |
-  | `-DOVERWRITE_DEFAULT=[ON OFF(default)]` | On to overwrite default parameters for performance |
-  | `-DNTHREADS=[32 64 128 256(default) 512 1024]` | Number of threads per thread-block |
-  | `-DUNROLL=[1 2 4 8 16 32 64 128(default) 256 512 1024]` | Number of unroll counts |
-  | `-DRELAX_RSQRT_ACCURACY=[ON OFF(default)]` | On to relax precision for reciprocal square root to accelerate simulations (only for NVIDIA HPC SDK) |
-  | `-DEXERCISE_MODE=[ON OFF(default)]` | On to use exercise mode |
-  | `-DTARGET_GPU=[NVIDIA_CC90(default) NVIDIA_CC80 NVIDIA_CC70]` | target GPU architecture: NVIDIA CC90 (Hopper), NVIDIA CC80 (Ampere), or NVIDIA CC70 (Volta) |
-  | `-DTIGHTLY_COUPLED_CPU_GPU=[ON(default) OFF]` | ON for NVIDIA CPU and GPU fused via NVLink-C2C |
+  | `-DOVERWRITE_DEFAULT=[ON OFF(default)]` | On to overwrite default parameters for performance (`NTHREADS` and `NUNROLL` take effect only with this option) |
+  | `-DNTHREADS=[32 64 128 256(default) 512 1024]` | Number of threads per thread-block (requires `-DOVERWRITE_DEFAULT=ON`) |
+  | `-DNUNROLL=[1 2 4 8 16 32 64 128(default) 256 512 1024]` | Number of unroll counts (CUDA; requires `-DOVERWRITE_DEFAULT=ON`) |
+  | `-DRELAX_RSQRT_ACCURACY=[ON OFF(default)]` | On to relax precision for reciprocal square root to accelerate simulations (only for NVIDIA HPC SDK; requires `FP_L=32`) |
+  | `-DEXERCISE_MODE=[ON OFF(default)]` | On to build the exercises (`acc_exercise`, `omp_exercise`, `solomon_exercise`, and `cuda_exercise` with `-DUSE_CUDA=ON`) |
 
   </details>
 
@@ -147,7 +177,7 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
 
   ```sh
   qsub sh/miyabi-g/run_nvidia.sh # run an $N$-body simulation in default configuration, base compiler is nvidia
-  qub sh/miyabi-g/run_nvidia_mig.sh # run an $N$-body simulation in default configuration, base compiler is nvidia, use MIG (Multi-Instance GPU)
+  qsub sh/miyabi-g/run_nvidia_mig.sh # run an $N$-body simulation in default configuration, base compiler is nvidia, use MIG (Multi-Instance GPU)
   qsub sh/miyabi-g/run_cuda.sh # run an $N$-body simulation in default configuration, base compiler is cuda
   qsub sh/miyabi-g/run_cuda_mig.sh # run an $N$-body simulation in default configuration, base compiler is cuda, use MIG (Multi-Instance GPU)
   qsub -v EXEC=bin/acc_unified,OPTION="--num=16384 --file=acc" sh/miyabi-g/run_nvidia.sh # run an $N$-body simulation with option (binary is bin/acc_unified, $N = 16384$, FILENAME is acc), base compiler is nvidia
@@ -170,7 +200,7 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
 * <details><summary>Slurm</summary>
 
   ```sh
-  sbatch sh/slurm/run.sh [option] # run an $N$-body simulation
+  sbatch --export=ALL,EXEC=bin/base,OPTION="--num=16384 --file=base" sh/slurm/run.sh # run an $N$-body simulation (the binary and its options are passed by environment variables EXEC and OPTION; add --gres=gpu:1 for GPU binaries)
   sh/slurm/check_conservation_leapfrog2.sh [option] # run a series of $N$-body simulations (check energy conservation of 2nd-order leapfrog scheme)
   sh/slurm/check_conservation_hermite4.sh [option] # run a series of $N$-body simulations (check energy conservation of 4th-order Hermite scheme)
   sh/slurm/check_performance_scaling.sh [option] # run a series of $N$-body simulations (evaluate time-to-solution as a function of the number of $N$-body particles)
@@ -199,7 +229,7 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
      ```sh
      mkdir -p /work/{YOUR_GROUP}/$USER/opt/$(uname -m) # 以下，{YOUR_GROUP} は全てご自分の所属グループに置き換えてください
      cp -r modules /work/{YOUR_GROUP}/$USER/opt/
-     # /work/{YOUR_GROUP}/$USER/opt/anyenv 14行目の gt00 をご自分の所属グループに編集してください（必須）
+     # /work/{YOUR_GROUP}/$USER/opt/modules/anyenv 14行目の gt00 をご自分の所属グループに編集してください（必須）
      cd /work/{YOUR_GROUP}/$USER/opt/$(uname -m) # Miyabi-G（aarch64環境）用の環境，Miyabi-C（x86_64環境）用の環境とを分離して構築できるようにするための工夫
      git clone https://github.com/anyenv/anyenv
      module use /work/{YOUR_GROUP}/$USER/opt/modules
@@ -216,6 +246,7 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
      cd /work/{YOUR_GROUP}/$USER/opt/modules/miniforge3
      ln -s .generic 24.11.2-1 # これは miniforge3-24.11.2-1 をインストールした場合です
      module load miniforge3
+     mkdir -p /work/{YOUR_GROUP}/$USER/$(uname -m)
      touch /work/{YOUR_GROUP}/$USER/$(uname -m)/.condarc
      mkdir /work/{YOUR_GROUP}/$USER/$(uname -m)/.conda
      ls -a ~ # ホームディレクトリに .condarc や .conda があるかを確認
@@ -224,7 +255,7 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
      ln -s /work/{YOUR_GROUP}/$USER/$(uname -m)/.conda* ~/
      conda config --env --remove channels defaults
      conda config --env --add channels conda-forge
-     # お好みのエディタで /work/{YOUR_GROUP}/$USER/.config/$(uname -m)/.condarc を開き，下記2行を追記（オプション，容量を節約したい場合）
+     # お好みのエディタで /work/{YOUR_GROUP}/$USER/$(uname -m)/.condarc（~/.condarc のリンク先）を開き，下記2行を追記（オプション，容量を節約したい場合）
      # allow_softlinks: true
      # always_softlink: true
      conda update --all
@@ -238,7 +269,7 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
      ```sh
      mkdir -p /work/{YOUR_GROUP}/$USER/opt/$(uname -m) # 以下，{YOUR_GROUP} は全てご自分の所属グループに置き換えてください
      cp -r modules /work/{YOUR_GROUP}/$USER/opt/
-     # /work/{YOUR_GROUP}/$USER/opt/anyenv 14行目の gt00 をご自分の所属グループに編集してください（必須）
+     # /work/{YOUR_GROUP}/$USER/opt/modules/anyenv 14行目の gt00 をご自分の所属グループに編集してください（必須）
      cd /work/{YOUR_GROUP}/$USER/opt/$(uname -m) # Aquarius（x86_64環境）用の環境と，Odyssey（aarch64環境）用の環境を分離して構築できるようにするための工夫
      git clone https://github.com/anyenv/anyenv
      module use /work/{YOUR_GROUP}/$USER/opt/modules
@@ -256,6 +287,7 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
      cd miniforge3 # miniconda3 をインストールした場合にはフォルダ名を miniconda3 に mv した上で cd してください
      ln -s .generic 22.9.0-2 # これは miniforge3-22.9.0-2 をインストールした場合です
      module load miniforge3
+     mkdir -p /work/{YOUR_GROUP}/$USER/$(uname -m)
      touch /work/{YOUR_GROUP}/$USER/$(uname -m)/.condarc
      mkdir /work/{YOUR_GROUP}/$USER/$(uname -m)/.conda
      ls -a ~ # ホームディレクトリに .condarc や .conda があるかを確認
@@ -264,7 +296,7 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
      ln -s /work/{YOUR_GROUP}/$USER/$(uname -m)/.conda* ~/
      conda config --env --remove channels defaults
      conda config --env --add channels conda-forge
-     # お好みのエディタで /work/{YOUR_GROUP}/$USER/.config/$(uname -m)/.condarc を開き，下記2行を追記（オプション，容量を節約したい場合）
+     # お好みのエディタで /work/{YOUR_GROUP}/$USER/$(uname -m)/.condarc（~/.condarc のリンク先）を開き，下記2行を追記（オプション，容量を節約したい場合）
      # allow_softlinks: true
      # always_softlink: true
      conda update --all
@@ -386,7 +418,7 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
 * <details><summary>Miyabi-G (PBS Pro)</summary>
 
   ```sh
-  qsub -v EXEC=bin/cuda_memcpy_shmem, OPTION="--num_min=1048576 --num_max=4194304 --num_bin=3 --file=cuda_memcpy_shmem" sh/wisteria/run_cuda.sh # run an $N$-body simulation with option (binary is bin/cuda_memcpy_shmem, FILENAME is cuda_memcpy_shmem), base compiler is cuda
+  qsub -v EXEC=bin/cuda_memcpy_shmem,OPTION="--num_min=1048576 --num_max=4194304 --num_bin=3 --file=cuda_memcpy_shmem" sh/miyabi-g/run_cuda.sh # run an $N$-body simulation with option (binary is bin/cuda_memcpy_shmem, FILENAME is cuda_memcpy_shmem), base compiler is cuda
   ```
 
   </details>
@@ -405,7 +437,7 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
 
 * 性能測定時の設定
   * 重力ポテンシャルも計算
-    * 相互作用あたりの浮動小数点演算数は24演算と仮定
+    * 相互作用あたりの浮動小数点演算数は22演算と仮定
   * 浮動小数点演算数の精度については `FP_L = FP_M = 32`（全て単精度で計算）
   * 粒子数$N$は$N = 2^{22} = 4194304$で固定
   * 重力計算部分のみの実行時間を測定（CPU-GPU間のデータ転送は含めない）
@@ -444,7 +476,7 @@ $N$体計算コード（直接法）を様々なGPU向けプログラミング�
 
 * 性能測定時の設定
   * 重力ポテンシャルも計算
-    * 相互作用あたりの浮動小数点演算数は46演算と仮定
+    * 相互作用あたりの浮動小数点演算数は44演算と仮定
   * 浮動小数点演算数の精度については `FP_L = FP_M = 64`（全て倍精度で計算）
   * 粒子数$N$は$N = 2^{22} = 4194304$で固定
   * 重力計算部分のみの実行時間を測定（CPU-GPU間のデータ転送は含めない）

@@ -10,6 +10,17 @@
 #ifndef UTIL_TYPE_HPP
 #define UTIL_TYPE_HPP
 
+#ifndef UTIL_TYPE_VEC_ALIGN_FACTOR
+#if defined(__NVCOMPILER) && (defined(_OPENACC) || (defined(_OPENMP) && ((__NVCOMPILER_MAJOR__ * 100 + __NVCOMPILER_MINOR__) < 2609)))
+// workaround for NVIDIA HPC SDK: on GPU, assigning a whole vec3<float> or vec4<float> aligned to 16 bytes writes only its first member
+// (OpenACC: nvc++ 26.5, 26.9, and 26.11; OpenMP target: nvc++ 26.5, fixed in 26.9; float aligned to 8 or 32 bytes and double work).
+// Remove this branch when the compiler is fixed.
+#define UTIL_TYPE_VEC_ALIGN_FACTOR (2)
+#else  // defined(__NVCOMPILER) && (defined(_OPENACC) || (defined(_OPENMP) && ((__NVCOMPILER_MAJOR__ * 100 + __NVCOMPILER_MINOR__) < 2609)))
+#define UTIL_TYPE_VEC_ALIGN_FACTOR (4)
+#endif  // defined(__NVCOMPILER) && (defined(_OPENACC) || (defined(_OPENMP) && ((__NVCOMPILER_MAJOR__ * 100 + __NVCOMPILER_MINOR__) < 2609)))
+#endif  // UTIL_TYPE_VEC_ALIGN_FACTOR
+
 ///
 /// @brief additional datatypes
 ///
@@ -82,7 +93,7 @@ namespace util::type {
 /// @brief 3-dimensional vector
 ///
 template <class Type>
-struct alignas(4 * sizeof(Type)) vec3 {
+struct alignas(UTIL_TYPE_VEC_ALIGN_FACTOR * sizeof(Type)) vec3 {
   Type x;  // x-component of the vector
   Type y;  // y-component of the vector
   Type z;  // z-component of the vector
@@ -92,7 +103,7 @@ struct alignas(4 * sizeof(Type)) vec3 {
 /// @brief 4-dimensional vector
 ///
 template <class Type>
-struct alignas(4 * sizeof(Type)) vec4 {
+struct alignas(UTIL_TYPE_VEC_ALIGN_FACTOR * sizeof(Type)) vec4 {
   Type x;  // x-component of the vector
   Type y;  // y-component of the vector
   Type z;  // z-component of the vector

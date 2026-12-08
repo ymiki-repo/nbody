@@ -1,4 +1,4 @@
-set(GPU_VENDOR AMD CACHE STRING "target GPU vendor: NVIDIA, AMD, INTEL, or NONE (default: AMD)")
+set(GPU_VENDOR NVIDIA CACHE STRING "target GPU vendor: NVIDIA, AMD, INTEL, or NONE (default: NVIDIA)")
 set_property(CACHE GPU_VENDOR PROPERTY STRINGS NVIDIA AMD INTEL NONE)
 message(STATUS "GPU_VENDOR = ${GPU_VENDOR}")
 
@@ -17,6 +17,7 @@ if(NOT "${GPU_VENDOR}" STREQUAL "NONE")
         option(USE_CUDA "On to use CUDA C++ backend" OFF)
         option(USE_OpenACC "On to use OpenACC backend" ON)
         option(USE_OpenMP_target "On to use OpenMP target backend" ON)
+        option(TIGHTLY_COUPLED_CPU_GPU "ON for NVIDIA CPU and GPU fused via NVLink-C2C such as GH200 (-gpu=mem:unified), OFF for GPUs on PCIe (-gpu=mem:managed)" ON)
 
         # set GPU architecture for NVIDIA GPUs
         # -gencode arch=compute_XX,code=sm_YY
@@ -70,4 +71,5 @@ if(NOT "${GPU_VENDOR}" STREQUAL "NONE")
     message(STATUS "USE_HIP is ${USE_HIP}")
     message(STATUS "USE_OpenACC is ${USE_OpenACC}")
     message(STATUS "USE_OpenMP_target is ${USE_OpenMP_target}")
+    message(STATUS "TIGHTLY_COUPLED_CPU_GPU is ${TIGHTLY_COUPLED_CPU_GPU}")
 endif(NOT "${GPU_VENDOR}" STREQUAL "NONE")

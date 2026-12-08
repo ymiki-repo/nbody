@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.20) # NVIDIA HPC SDK compilers are supported in 3.20+
 cmake_policy(SET CMP0104 OLD) # suppress warning CMP0104: (CUDA_ARCHITECTURES is empty)
 
+if(POLICY CMP0144)
+    cmake_policy(SET CMP0144 NEW) # use upper-case <PACKAGENAME>_ROOT (e.g., BOOST_ROOT set by modulefiles) in find_package (CMake 3.27+)
+endif(POLICY CMP0144)
+
 # enable_testing() # activate CTest
 message(STATUS "CMAKE_GENERATOR is ${CMAKE_GENERATOR}")
 message(STATUS "CMAKE_BUILD_TYPE is ${CMAKE_BUILD_TYPE}")
@@ -90,7 +94,7 @@ message(STATUS "CMAKE_C_COMPILER is ${CMAKE_C_COMPILER}")
 
 # specify CXX standard
 set(CMAKE_CXX_STANDARD 17) # make_unique() is introduced in C++14, std::execution is introduced in C++17
-set(CMAKE_CXX_STANDARD_REQUIRED_ON)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF) # use -std=c++17 instead of -std=gnu++17
 
 # specify options for Makefile
@@ -112,7 +116,7 @@ file(COPY LICENSE.txt DESTINATION ${CMAKE_BINARY_DIR})
 file(COPY .editorconfig DESTINATION ${CMAKE_BINARY_DIR})
 
 # preparation for finding library path
-string(REPLACE ":" ";" SEARCH_PATH $ENV{CPATH})
+string(REPLACE ":" ";" SEARCH_PATH "$ENV{CPATH}")
 
 # set SIMD_BITS
 # future update: automatic determination of SIMD width by using the CPU/GPU/FPGA information
