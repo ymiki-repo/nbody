@@ -31,24 +31,24 @@ static const std::string folder_log = "log/";  // folder for output log files
 // FP_M: 6 subtractions, 6 additions = 12 Flops
 // FP_L: 8 FMA operations, 12 multiplications = 28 Flops
 // FP_L: 1 reciprocal square root: assume as 4 Flops (estimation based on NVIDIA A100: 4 cycles for rsqrtf)
-#ifdef USE_POTENTIAL
+#ifdef CALCULATE_POTENTIAL
 // FP_L: additional 1 multiplication for potential calculation
 // FP_M: additional 1 addition for potential calculation
 constexpr double FLOPS_PER_INTERACTION = 46.0;  // assumed number of floating-point operations per interaction
-#else                                           // USE_POTENTIAL
+#else                                           // CALCULATE_POTENTIAL
 constexpr double FLOPS_PER_INTERACTION = 44.0;  // assumed number of floating-point operations per interaction
-#endif                                          // USE_POTENTIAL
+#endif                                          // CALCULATE_POTENTIAL
 #else                                           // USE_HERMITE
 // FP_M: 3 subtractions, 3 additions = 6 Flops
 // FP_L: 3 FMA operations, 6 multiplications = 12 Flops
 // FP_L: 1 reciprocal square root: assume as 4 Flops (estimation based on NVIDIA A100: 4 cycles for rsqrtf)
-#ifdef USE_POTENTIAL
+#ifdef CALCULATE_POTENTIAL
 // FP_L: additional 1 multiplication for potential calculation
 // FP_M: additional 1 addition for potential calculation
 constexpr double FLOPS_PER_INTERACTION = 24.0;  // assumed number of floating-point operations per interaction
-#else   // USE_POTENTIAL
+#else   // CALCULATE_POTENTIAL
 constexpr double FLOPS_PER_INTERACTION = 22.0;  // assumed number of floating-point operations per interaction
-#endif  // USE_POTENTIAL
+#endif  // CALCULATE_POTENTIAL
 #endif  // USE_HERMITE
 
 ///
